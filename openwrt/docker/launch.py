@@ -911,13 +911,14 @@ class OpenWRT_vm(vrnetlab.VM):
         """Do the actual bootstrap config"""
         self.logger.info("applying bootstrap configuration")
         # Get a prompt
+        self.tn_write("", 1)
         self.wait_write("\r", None)
         self.wait_write("\r", None)
+
+        self.update_hostname()
 
         self.tn_write("ls /.firstboot")
         output = self.tn.read_very_eager().decode("utf-8").strip()
-
-        self.update_hostname()
 
         if "No such file" in output or output == "":
             # File does not exist, create it
