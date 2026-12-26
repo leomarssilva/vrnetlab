@@ -73,7 +73,7 @@ class OpenWRT_vm(vrnetlab.VM):
         self.packet_repository_dns_server = packet_repository_dns_server
         self.packages = packages
 
-    def tn_write(self, data: bytes, wait_sec: float = 0.5):
+    def tn_write(self, data: str, wait_sec: float = 0.5):
         self.tn.write(data)
         time.sleep(wait_sec)
 
@@ -239,16 +239,16 @@ class OpenWRT_vm(vrnetlab.VM):
 
     def get_network_config(self):
         """Retrieve the current network configuration from OpenWrt"""
-        self.tn_write(b"cat /etc/config/network\n", 1)
+        self.tn_write("cat /etc/config/network\n", 1)
         output = self.tn.read_very_eager().decode("utf-8").strip()
         return output
 
     def get_ready(self):
-        self.tn_write(b"\r\n", 0.1)
-        self.tn_write(b"\x03", 0.1)
-        self.tn_write(b"echo READY\n", 0.1)
-        self.tn.read_until(b"READY", timeout=10)
-        self.tn.read_until(b"#", timeout=5)
+        self.tn_write("\r\n", 0.1)
+        self.tn_write("\x03", 0.1)
+        self.tn_write("echo READY\n", 0.1)
+        self.tn.read_until("READY", timeout=10)
+        self.tn.read_until("#", timeout=5)
 
     def configure_mgmt_interface(self, output):
         """Check and configure the mgmt interface if needed"""
@@ -261,16 +261,16 @@ class OpenWRT_vm(vrnetlab.VM):
         if "config interface 'mgmt'" not in output:
             self.logger.info("❌ MGMT Interface not found, creating it...")
 
-            self.tn_write(b"uci set network.mgmt=interface\n")
+            self.tn_write("uci set network.mgmt=interface\n")
             self.tn_write(
-                f"uci set network.mgmt.device='{self.mgmt_interface_device}'\n".encode()
+                f"uci set network.mgmt.device='{self.mgmt_interface_device}'\n"
             )
-            self.tn_write(b"uci set network.mgmt.proto='static'\n")
+            self.tn_write("uci set network.mgmt.proto='static'\n")
             self.tn_write(
-                f"uci set network.mgmt.ipaddr='{ipaddress.IPv4Interface(self.mgmt_address_ipv4).ip}'\n".encode()
+                f"uci set network.mgmt.ipaddr='{ipaddress.IPv4Interface(self.mgmt_address_ipv4).ip}'\n"
             )
             self.tn_write(
-                f"uci set network.mgmt.netmask='{ipaddress.IPv4Interface(self.mgmt_address_ipv4).netmask}'\n".encode()
+                f"uci set network.mgmt.netmask='{ipaddress.IPv4Interface(self.mgmt_address_ipv4).netmask}'\n"
             )
             if (
                 self.mgmt_passthrough_ipv4_address == self.mgmt_address_ipv4
@@ -278,20 +278,20 @@ class OpenWRT_vm(vrnetlab.VM):
             ):
                 # MGMT passthrough active, lets enable IPv6 aswell
                 self.tn_write(
-                    f"uci set network.mgmt.ip6addr='{self.mgmt_address_ipv6}'\n".encode()
+                    f"uci set network.mgmt.ip6addr='{self.mgmt_address_ipv6}'\n"
                 )
-                self.tn_write(b"uci set network.mgmt.delegate='0'\n")
+                self.tn_write("uci set network.mgmt.delegate='0'\n")
             # Commit changes
-            self.tn_write(b"uci commit network\n", 1)
-            self.tn_write(b"echo READY\n")
-            self.tn.read_until(b"READY", timeout=10)
-            self.tn.read_until(b"#", timeout=5)
+            self.tn_write("uci commit network\n", 1)
+            self.tn_write("echo READY\n")
+            self.tn.read_until("READY", timeout=10)
+            self.tn.read_until("#", timeout=5)
             self.logger.info("✅ New MGMT interface created.")
             changes_network = 1
         else:
             # MGMT interface exists, check the current IP address
             self.logger.info("🔍 Checking current MGMT IP configuration...")
-            self.tn_write(b"uci get network.mgmt.ipaddr\n")
+            self.tn_write("uci get network.mgmt.ipaddr\n")
             current_mgmt_address_ipv4 = (
                 self.tn.read_very_eager().decode("utf-8").strip()
             )
@@ -310,14 +310,14 @@ class OpenWRT_vm(vrnetlab.VM):
                     or not self.mgmt_address_ipv6
                 ):
                     # Disable IPv6 when passthrough is inactive or has no IPv6 address
-                    self.tn_write(b"uci del network.mgmt.ip6addr\n")
+                    self.tn_write("uci del network.mgmt.ip6addr\n")
                 self.logger.warning(
                     f"⚠ MGMT IP mismatch! Current: {current_mgmt_address_ipv4}, Expected: {expected_mgmt_address_ipv4}"
                 )
                 self.logger.info("🔄 Updating MGMT IP address...")
 
                 self.tn_write(
-                    f"uci set network.mgmt.ipaddr='{expected_mgmt_address_ipv4}'\n".encode()
+                    f"uci set network.mgmt.ipaddr='{expected_mgmt_address_ipv4}'\n"
                 )
                 if (
                     self.mgmt_passthrough_ipv4_address == self.mgmt_address_ipv4
@@ -325,13 +325,13 @@ class OpenWRT_vm(vrnetlab.VM):
                 ):
                     # MGMT passthrough active, lets enable IPv6 aswell
                     self.tn_write(
-                        f"uci set network.mgmt.ip6addr='{self.mgmt_address_ipv6}'\n".encode()
+                        f"uci set network.mgmt.ip6addr='{self.mgmt_address_ipv6}'\n"
                     )
-                    self.tn_write(b"uci set network.mgmt.delegate='0'\n")
-                self.tn_write(b"uci commit network\n", 1)
-                self.tn_write(b"echo READY\n")
-                self.tn.read_until(b"READY", timeout=10)
-                self.tn.read_until(b"#", timeout=5)
+                    self.tn_write("uci set network.mgmt.delegate='0'\n")
+                self.tn_write("uci commit network\n", 1)
+                self.tn_write("echo READY\n")
+                self.tn.read_until("READY", timeout=10)
+                self.tn.read_until("#", timeout=5)
                 self.logger.info(f"✅ MGMT IP updated to {expected_mgmt_address_ipv4}.")
                 changes_network = 1
 
@@ -342,18 +342,18 @@ class OpenWRT_vm(vrnetlab.VM):
         self.get_ready()
         changes_firewall = 0
 
-        self.tn_write(b"cat /etc/config/firewall\n", 1)
+        self.tn_write("cat /etc/config/firewall\n", 1)
         firewall_output = self.tn.read_very_eager().decode("utf-8").strip()
 
         if "option name 'mgmt'" not in firewall_output:
             self.logger.info("❌ Firewall zone `mgmt` is missing, creating it...")
-            self.tn_write(b"uci add firewall zone\n")
-            self.tn_write(b"uci set firewall.@zone[-1].name='mgmt'\n")
-            self.tn_write(b"uci set firewall.@zone[-1].input='ACCEPT'\n")
-            self.tn_write(b"uci set firewall.@zone[-1].output='ACCEPT'\n")
-            self.tn_write(b"uci set firewall.@zone[-1].forward='ACCEPT'\n")
-            self.tn_write(b"uci add_list firewall.@zone[-1].network='mgmt'\n")
-            self.tn_write(b"uci commit firewall\n", 1)
+            self.tn_write("uci add firewall zone\n")
+            self.tn_write("uci set firewall.@zone[-1].name='mgmt'\n")
+            self.tn_write("uci set firewall.@zone[-1].input='ACCEPT'\n")
+            self.tn_write("uci set firewall.@zone[-1].output='ACCEPT'\n")
+            self.tn_write("uci set firewall.@zone[-1].forward='ACCEPT'\n")
+            self.tn_write("uci add_list firewall.@zone[-1].network='mgmt'\n")
+            self.tn_write("uci commit firewall\n", 1)
             self.logger.info("✅ Firewall zone `mgmt` created!")
             changes_firewall = 1
 
@@ -371,34 +371,34 @@ class OpenWRT_vm(vrnetlab.VM):
             self.logger.info(
                 f"Route option target '{ipaddress.IPv4Interface(self.mgmt_address_ipv4).network}'"
             )
-            self.tn_write(b"uci add network route\n")
+            self.tn_write("uci add network route\n")
             self.tn_write(
-                f"uci set network.@route[-1].interface='{self.mgmt_interface_interface}'\n".encode()
+                f"uci set network.@route[-1].interface='{self.mgmt_interface_interface}'\n"
             )
 
             if self.mgmt_passthrough_ipv4_address == self.mgmt_address_ipv4:
                 self.tn_write(
-                    f"uci set network.@route[-1].target='{ipaddress.IPv4Interface(self.mgmt_address_ipv4).network}'\n".encode()
+                    f"uci set network.@route[-1].target='{ipaddress.IPv4Interface(self.mgmt_address_ipv4).network}'\n"
                 )
                 self.tn_write(
-                    f"uci set network.@route[-1].gateway='{self.mgmt_passthrough_ipv4_gateway}'\n".encode()
+                    f"uci set network.@route[-1].gateway='{self.mgmt_passthrough_ipv4_gateway}'\n"
                 )
-                self.tn_write(b"uci set network.@route[-1].comment='passthrough_on'\n")
+                self.tn_write("uci set network.@route[-1].comment='passthrough_on'\n")
             else:
                 self.tn_write(
-                    f"uci set network.@route[-1].target='{ipaddress.IPv4Interface(self.mgmt_passthrough_ipv4_address).network}'\n".encode()
+                    f"uci set network.@route[-1].target='{ipaddress.IPv4Interface(self.mgmt_passthrough_ipv4_address).network}'\n"
                 )
                 self.tn_write(
-                    f"uci set network.@route[-1].gateway='{self.mgmt_gw_ipv4}'\n".encode()
+                    f"uci set network.@route[-1].gateway='{self.mgmt_gw_ipv4}'\n"
                 )
-                self.tn_write(b"uci set network.@route[-1].comment='passthrough_off'\n")
+                self.tn_write("uci set network.@route[-1].comment='passthrough_off'\n")
 
-            self.tn_write(b"uci commit network\n", 1)
+            self.tn_write("uci commit network\n", 1)
             self.logger.info("✅ Route `mgmt` created!")
             changes_network = 1
 
         # Get all routes with comments containing 'passthrough_on' or 'passthrough_off'
-        self.tn_write(b'uci show network | grep "comment=\'passthrough_"\n')
+        self.tn_write('uci show network | grep "comment=\'passthrough_"\n')
         output = self.tn.read_very_eager().decode("utf-8").strip()
 
         # Iterate over each found route
@@ -415,15 +415,15 @@ class OpenWRT_vm(vrnetlab.VM):
                     if self.mgmt_passthrough_ipv4_address != self.mgmt_address_ipv4:
                         self.logger.info("Switching MGMT route to passthrough_off")
                         self.tn_write(
-                            f"uci set network.@route[{route_index}].target='{ipaddress.IPv4Interface(self.mgmt_passthrough_ipv4_address).network}'\n".encode()
+                            f"uci set network.@route[{route_index}].target='{ipaddress.IPv4Interface(self.mgmt_passthrough_ipv4_address).network}'\n"
                         )
                         self.tn_write(
-                            f"uci set network.@route[{route_index}].gateway='{self.mgmt_gw_ipv4}'\n".encode()
+                            f"uci set network.@route[{route_index}].gateway='{self.mgmt_gw_ipv4}'\n"
                         )
                         self.tn_write(
-                            f"uci set network.@route[{route_index}].comment='passthrough_off'\n".encode()
+                            f"uci set network.@route[{route_index}].comment='passthrough_off'\n"
                         )
-                        self.tn_write(b"uci commit network\n")
+                        self.tn_write("uci commit network\n")
                         changes_network = 1
                 elif (
                     passthrough_status == "passthrough_off"
@@ -431,15 +431,15 @@ class OpenWRT_vm(vrnetlab.VM):
                 ):
                     self.logger.info("Switching MGMT route to passthrough_on")
                     self.tn_write(
-                        f"uci set network.@route[{route_index}].target='{ipaddress.IPv4Interface(self.mgmt_address_ipv4).network}'\n".encode()
+                        f"uci set network.@route[{route_index}].target='{ipaddress.IPv4Interface(self.mgmt_address_ipv4).network}'\n"
                     )
                     self.tn_write(
-                        f"uci set network.@route[{route_index}].gateway='{self.mgmt_passthrough_ipv4_gateway}'\n".encode()
+                        f"uci set network.@route[{route_index}].gateway='{self.mgmt_passthrough_ipv4_gateway}'\n"
                     )
                     self.tn_write(
-                        f"uci set network.@route[{route_index}].comment='passthrough_on'\n".encode()
+                        f"uci set network.@route[{route_index}].comment='passthrough_on'\n"
                     )
-                    self.tn_write(b"uci commit network\n")
+                    self.tn_write("uci commit network\n")
                     changes_network = 1
 
         return changes_network
@@ -451,7 +451,7 @@ class OpenWRT_vm(vrnetlab.VM):
 
         changes_network = 0  # Track if network configuration has changed
         # Retrieve the network configuration
-        self.tn_write(b"cat /etc/config/network\r\n", 1)
+        self.tn_write("cat /etc/config/network\r\n", 1)
         output = self.tn.read_very_eager().decode("utf-8").strip()
         # debug
         # self.logger.debug("Received network2 configuration:\n%s", output)
@@ -474,7 +474,7 @@ class OpenWRT_vm(vrnetlab.VM):
                 if eth0_in_brlan:
                     self.logger.info("❌ Removing `eth0` from `br-lan`...")
                     self.tn_write(
-                        f"uci del_list network.@device[-1].ports='{self.mgmt_interface_device}'\r\n".encode()
+                        f"uci del_list network.@device[-1].ports='{self.mgmt_interface_device}'\r\n"
                     )
                     changes_network = 1  # Mark network as changed
 
@@ -482,18 +482,18 @@ class OpenWRT_vm(vrnetlab.VM):
                 if not eth2_in_brlan:
                     self.logger.info("✅ Adding `eth2` to `br-lan`...")
                     self.tn_write(
-                        f"uci add_list network.@device[-1].ports='{self.lan_interface_device}'\r\n".encode()
+                        f"uci add_list network.@device[-1].ports='{self.lan_interface_device}'\r\n"
                     )
                     changes_network = 1  # Mark network as changed
 
                 # Commit the changes if any modifications were made
                 if changes_network:
-                    self.tn_write(b"uci commit network\r\n", 1)
+                    self.tn_write("uci commit network\r\n", 1)
 
                     # Ensure OpenWrt is ready after commit
-                    self.tn_write(b"echo READY\r\n")
-                    self.tn.read_until(b"READY", timeout=5)
-                    self.tn.read_until(b"#", timeout=5)
+                    self.tn_write("echo READY\r\n")
+                    self.tn.read_until("READY", timeout=5)
+                    self.tn.read_until("#", timeout=5)
 
                     self.logger.info("✅ br-lan updated!")
 
@@ -510,12 +510,12 @@ class OpenWRT_vm(vrnetlab.VM):
         self.get_ready()
         if changes_network:
             self.logger.info("\n[🔄] Reloading network configuration...")
-            self.tn_write(b"/etc/init.d/network restart\n", 3)
+            self.tn_write("/etc/init.d/network restart\n", 3)
             self.logger.info("✅ Network restarted!")
 
         if changes_firewall:
             self.logger.info("\n[🔄] Reloading firewall configuration...")
-            self.tn_write(b"/etc/init.d/firewall reload\n", 3)
+            self.tn_write("/etc/init.d/firewall reload\n", 3)
             self.logger.info("✅ Firewall reloaded!")
 
     def routes_and_dns(self):
@@ -533,24 +533,24 @@ class OpenWRT_vm(vrnetlab.VM):
         self.logger.info(
             f"➕ Adding temporary route to {self.packet_repository_dns_server}..."
         )
-        self.tn_write(b"uci add network route\r\n")
+        self.tn_write("uci add network route\r\n")
         self.tn_write(
-            f"uci set network.@route[-1].interface='{self.mgmt_interface_interface}'\r\n".encode()
+            f"uci set network.@route[-1].interface='{self.mgmt_interface_interface}'\r\n"
         )
         self.tn_write(
-            f"uci set network.@route[-1].target='{self.packet_repository_dns_server}/32'\r\n".encode()
+            f"uci set network.@route[-1].target='{self.packet_repository_dns_server}/32'\r\n"
         )
         if self.mgmt_passthrough_ipv4_address == self.mgmt_address_ipv4:
             self.tn_write(
-                f"uci set network.@route[-1].gateway='{self.mgmt_passthrough_ipv4_gateway}'\r\n".encode()
+                f"uci set network.@route[-1].gateway='{self.mgmt_passthrough_ipv4_gateway}'\r\n"
             )
         else:
             self.tn_write(
-                f"uci set network.@route[-1].gateway='{self.mgmt_gw_ipv4}'\r\n".encode()
+                f"uci set network.@route[-1].gateway='{self.mgmt_gw_ipv4}'\r\n"
             )
-        self.tn_write(b"uci set network.@route[-1].comment='dns'\n")
-        self.tn_write(b"uci commit network\r\n", 1)
-        self.tn_write(b"/etc/init.d/network restart\r\n", 3)
+        self.tn_write("uci set network.@route[-1].comment='dns'\n")
+        self.tn_write("uci commit network\r\n", 1)
+        self.tn_write("/etc/init.d/network restart\r\n", 3)
         self.logger.info("✅ Temporary route to DNS server added!")
 
         # Storage for resolved IPs
@@ -562,7 +562,7 @@ class OpenWRT_vm(vrnetlab.VM):
                 f"[🔍] Resolving {domain} using {self.packet_repository_dns_server} via Telnet..."
             )
             self.tn_write(
-                f"nslookup {domain} {self.packet_repository_dns_server}\r\n".encode(), 2
+                f"nslookup {domain} {self.packet_repository_dns_server}\r\n", 2
             )
             nslookup_output = self.tn.read_very_eager().decode("utf-8")
 
@@ -583,10 +583,10 @@ class OpenWRT_vm(vrnetlab.VM):
                 ipv4_addresses[domain] = resolved_ips
 
         # Check current `/etc/hosts` and network routes
-        self.tn_write(b"cat /etc/hosts\r\n", 1)
+        self.tn_write("cat /etc/hosts\r\n", 1)
         hosts_output = self.tn.read_very_eager().decode("utf-8")
 
-        self.tn_write(b"cat /etc/config/network\r\n", 1)
+        self.tn_write("cat /etc/config/network\r\n", 1)
         network_output = self.tn.read_very_eager().decode("utf-8")
 
         # Change tracking
@@ -604,16 +604,14 @@ class OpenWRT_vm(vrnetlab.VM):
                 self.logger.info(
                     f"❌ Removing {ip} from /etc/hosts (domain {domain} no longer in domain_list or IP changed)..."
                 )
-                self.tn_write(
-                    f"sed -i '/{ip} {domain} # opkg/d' /etc/hosts\r\n".encode()
-                )
+                self.tn_write(f"sed -i '/{ip} {domain} # opkg/d' /etc/hosts\r\n")
                 changes_hosts = 1
 
         # Remove outdated routes
         self.logger.info("\n🔍 Checking for outdated routes...")
 
         # Get all configured routes (ensuring comments and targets are captured correctly)
-        self.tn_write(b"uci show network | grep route\r\n", 1)
+        self.tn_write("uci show network | grep route\r\n", 1)
         network_routes = self.tn.read_very_eager().decode("utf-8").strip().split("\n")
 
         # Dictionary to store existing routes
@@ -686,9 +684,9 @@ class OpenWRT_vm(vrnetlab.VM):
                         f"from {route_gateway} to {expected_gateway}..."
                     )
                     self.tn_write(
-                        f"uci set network.@route[{route_index}].gateway='{expected_gateway}'\r\n".encode()
+                        f"uci set network.@route[{route_index}].gateway='{expected_gateway}'\r\n"
                     )
-                    self.tn_write(b"uci commit network\r\n")
+                    self.tn_write("uci commit network\r\n")
                     changes_routes = 1
 
         # Sort routes in descending order and delete them
@@ -697,8 +695,8 @@ class OpenWRT_vm(vrnetlab.VM):
         )  # unique + descending
         for route_index in routes_to_delete:
             self.logger.info(f"❌ Removing outdated route at index {route_index}...")
-            self.tn_write(f"uci delete network.@route[{route_index}]\r\n".encode())
-            self.tn_write(b"uci commit network\r\n")
+            self.tn_write(f"uci delete network.@route[{route_index}]\r\n")
+            self.tn_write("uci commit network\r\n")
             changes_routes = 1
 
         # Update `/etc/hosts` with missing entries
@@ -706,9 +704,7 @@ class OpenWRT_vm(vrnetlab.VM):
             for ip in ips:
                 if f"{ip} {domain} # opkg" not in hosts_output:
                     self.logger.info(f"➕ Adding {ip} to /etc/hosts for {domain}...")
-                    self.tn_write(
-                        f"echo '{ip} {domain} # opkg' >> /etc/hosts\r\n".encode()
-                    )
+                    self.tn_write(f"echo '{ip} {domain} # opkg' >> /etc/hosts\r\n")
                     changes_hosts = 1
 
         # Add missing routes
@@ -722,25 +718,23 @@ class OpenWRT_vm(vrnetlab.VM):
 
                 if not route_exists:
                     self.logger.info(f"➕ Adding route {ip}/32 for {domain}...")
-                    self.tn_write(b"uci add network route\r\n")
+                    self.tn_write("uci add network route\r\n")
                     self.tn_write(
-                        f"uci set network.@route[-1].interface='{self.mgmt_interface_interface}'\r\n".encode()
+                        f"uci set network.@route[-1].interface='{self.mgmt_interface_interface}'\r\n"
                     )
-                    self.tn_write(
-                        f"uci set network.@route[-1].target='{ip}/32'\r\n".encode()
-                    )
+                    self.tn_write(f"uci set network.@route[-1].target='{ip}/32'\r\n")
                     if self.mgmt_passthrough_ipv4_address == self.mgmt_address_ipv4:
                         self.tn_write(
-                            f"uci set network.@route[-1].gateway='{self.mgmt_passthrough_ipv4_gateway}'\r\n".encode()
+                            f"uci set network.@route[-1].gateway='{self.mgmt_passthrough_ipv4_gateway}'\r\n"
                         )
                     else:
                         self.tn_write(
-                            f"uci set network.@route[-1].gateway='{self.mgmt_gw_ipv4}'\r\n".encode()
+                            f"uci set network.@route[-1].gateway='{self.mgmt_gw_ipv4}'\r\n"
                         )
                     self.tn_write(
-                        f"uci set network.@route[-1].comment='{domain}-opkg'\n".encode()
+                        f"uci set network.@route[-1].comment='{domain}-opkg'\n"
                     )
-                    self.tn_write(b"uci commit network\r\n")
+                    self.tn_write("uci commit network\r\n")
                     changes_routes = 1
 
         # Remove temporary DNS server route
@@ -749,7 +743,7 @@ class OpenWRT_vm(vrnetlab.VM):
         )
 
         # Retrieve the DNS route index using `uci show network`
-        self.tn_write(b"uci show network | grep route | grep dns\r\n", 1)
+        self.tn_write("uci show network | grep route | grep dns\r\n", 1)
         route_output = self.tn.read_very_eager().decode("utf-8").strip()
 
         # Extract the route index using regex
@@ -762,8 +756,8 @@ class OpenWRT_vm(vrnetlab.VM):
             )
 
             # Delete the specific route by index
-            self.tn_write(f"uci delete network.@route[{route_index}]\r\n".encode())
-            self.tn_write(b"uci commit network\r\n", 1)
+            self.tn_write(f"uci delete network.@route[{route_index}]\r\n")
+            self.tn_write("uci commit network\r\n", 1)
             changes_routes = 1
             self.logger.info("✅ Temporary DNS route removed!")
         else:
@@ -772,19 +766,19 @@ class OpenWRT_vm(vrnetlab.VM):
         # Commit & restart if necessary
         if changes_routes:
             self.logger.info("\n[🔄] Reloading network configuration...")
-            self.tn_write(b"/etc/init.d/network restart\r\n", 3)
+            self.tn_write("/etc/init.d/network restart\r\n", 3)
             self.logger.info("✅ Network restarted!")
 
         if changes_hosts:
             self.logger.info("\n[🔄] Restarting dnsmasq to apply /etc/hosts changes...")
-            self.tn_write(b"/etc/init.d/dnsmasq restart\r\n", 3)
+            self.tn_write("/etc/init.d/dnsmasq restart\r\n", 3)
             self.logger.info("✅ dnsmasq restarted")
 
         self.logger.info("\n✅ All routes_and_dns tasks completed!")
 
     def packet_update(self):
         # 1. Detect OpenWrt prompt dynamically
-        self.tn_write(b"echo PROMPT_DETECT\r\n", 1)
+        self.tn_write("echo PROMPT_DETECT\r\n", 1)
         prompt_output = self.tn.read_very_eager().decode("utf-8").strip()
         prompt_lines = [
             line.strip()
@@ -797,12 +791,12 @@ class OpenWRT_vm(vrnetlab.VM):
         # self.logger.info(f"[🔍] Detected prompt: `{prompt}`")
         # 2. Run `opkg update`
         self.logger.info("\n[🔄] Running `opkg update`...")
-        self.tn_write(b"opkg update\r\n", 5)  # Wait for package lists to update
+        self.tn_write("opkg update\r\n", 5)  # Wait for package lists to update
         self.tn.read_very_eager()  # Clear the buffer
 
         # 3. Retrieve list of upgradable packages
         self.logger.info("\n[🔍] Checking for upgradable packages...")
-        self.tn_write(b"opkg list-upgradable\r\n", 2)
+        self.tn_write("opkg list-upgradable\r\n", 2)
         opkg_output = self.tn.read_very_eager().decode("utf-8").strip()
 
         # Extract package names for upgrading
@@ -831,7 +825,7 @@ class OpenWRT_vm(vrnetlab.VM):
             # 6. Upgrade packages, waiting briefly after each upgrade
             for package in upgradable_packages:
                 self.logger.info(f"➕ Upgrading {package}...")
-                self.tn_write(f"opkg upgrade {package}\r\n".encode(), 2)
+                self.tn_write(f"opkg upgrade {package}\r\n", 2)
 
             self.logger.info("\n✅ All packages updated successfully!")
 
@@ -853,12 +847,12 @@ class OpenWRT_vm(vrnetlab.VM):
 
         # 2. Run `opkg update` before installing packages
         self.logger.info("\n[🔄] Running `opkg update`...")
-        self.tn_write(b"opkg update\r\n", 5)  # Wait for package lists to update
+        self.tn_write("opkg update\r\n", 5)  # Wait for package lists to update
         self.tn.read_very_eager()  # Clear the buffer
 
         # 3. Get list of installed packages
         self.logger.info("\n[🔍] Checking for already installed packages...")
-        self.tn_write(b"opkg list-installed\r\n", 2)
+        self.tn_write("opkg list-installed\r\n", 2)
         installed_output = self.tn.read_very_eager().decode("utf-8").strip()
         # Extract installed package names
         installed_packages = {
@@ -882,7 +876,7 @@ class OpenWRT_vm(vrnetlab.VM):
             self.logger.info(
                 f"[🔎] Checking if `{package}` is available in the repository..."
             )
-            self.tn_write(f"opkg find {package}\r\n".encode(), 1)
+            self.tn_write(f"opkg find {package}\r\n", 1)
             package_found = self.tn.read_very_eager().decode("utf-8").strip()
 
             # Ensure that the package name appears at the beginning of a line
@@ -909,7 +903,7 @@ class OpenWRT_vm(vrnetlab.VM):
         # 7. Install only valid and missing packages and wait briefly after each installation
         for package in valid_packages:
             self.logger.info(f"➕ Installing {package}...")
-            self.tn_write(f"opkg install {package}\r\n".encode(), 2)
+            self.tn_write(f"opkg install {package}\r\n", 2)
             changes_network = 1
 
         self.logger.info("\n✅ All required packages installed successfully!")
@@ -922,13 +916,13 @@ class OpenWRT_vm(vrnetlab.VM):
         self.wait_write("\r", None)
         self.wait_write("\r", None)
 
-        self.tn_write(b"ls /.firstboot\n")
+        self.tn_write("ls /.firstboot\n")
         output = self.tn.read_very_eager().decode("utf-8").strip()
 
         if "No such file" in output or output == "":
             # File does not exist, create it
             self.logger.info("First boot detected")
-            self.tn_write(b"touch /.firstboot\n")
+            self.tn_write("touch /.firstboot\n")
 
             # Set root password (ssh login prerequisite)
             self.wait_write("passwd", "#")
@@ -983,7 +977,7 @@ class OpenWRT_vm(vrnetlab.VM):
         self.reload_services(changes_network, changes_firewall)
 
         self.logger.info("completed bootstrap configuration")
-        self.tn_write(b"\x04")
+        self.tn_write("\x04")
 
 
 class OpenWRT(vrnetlab.VR):
