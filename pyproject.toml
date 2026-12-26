@@ -15,3 +15,6 @@ version = "0.1.0"
 
 [tool.uv.sources]
 scrapli-community = { git = "https://github.com/scrapli/scrapli_community", rev = "d862833" }
+
+[tool.ty.environment]
+extra-paths = ["./common"]
