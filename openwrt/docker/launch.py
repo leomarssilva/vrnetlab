@@ -74,7 +74,7 @@ class OpenWRT_vm(vrnetlab.VM):
         self.packet_repository_dns_server = packet_repository_dns_server
         self.packages = packages
 
-    def tn_write(self, data: str, wait_sec: float = 0.5):
+    def tn_write(self, data: str, wait_sec: float = 0.1):
         self.tn.write(f"{data}\r\n")
         time.sleep(wait_sec)
 
@@ -91,6 +91,7 @@ class OpenWRT_vm(vrnetlab.VM):
             ]
 
         for command in commands:
+            self.logger.debug(command)
             self.tn_write(command)
 
         self.logger.info("Finished all commands from startup-config")
