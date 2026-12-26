@@ -9,6 +9,7 @@ import shutil
 import signal
 import sys
 import time
+from pathlib import Path
 
 import vrnetlab
 
@@ -76,6 +77,23 @@ class OpenWRT_vm(vrnetlab.VM):
     def tn_write(self, data: str, wait_sec: float = 0.5):
         self.tn.write(f"{data}\r\n")
         time.sleep(wait_sec)
+
+    def load_startup_config(self):
+        startup_config = Path("/overlay/startup-config")
+        if not startup_config.exists():
+            return
+
+        self.logger.info("Running commands from the startup-config")
+
+        with startup_config.open("r") as f:
+            commands = [
+                striped_line for line in f.readlines() if (striped_line := line.strip())
+            ]
+
+        for command in commands:
+            self.tn_write(command)
+
+        self.logger.info("Finished all commands from startup-config")
 
     def vm_stop_start_rm_tc_rules(self):
         import subprocess
@@ -976,6 +994,8 @@ class OpenWRT_vm(vrnetlab.VM):
             changes_firewall = 0
 
         self.reload_services(changes_network, changes_firewall)
+
+        self.load_startup_config()
 
         self.logger.info("completed bootstrap configuration")
         self.tn.write("\x04")
