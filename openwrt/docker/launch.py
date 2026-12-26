@@ -249,6 +249,7 @@ class OpenWRT_vm(vrnetlab.VM):
         self.tn.read_until("#", timeout=5)
 
     def update_hostname(self):
+        self.get_ready()
         self.logger.info(f"Updating hostname to {self.hostname}")
         self.tn_write(f"uci set system.@system[0].hostname='{self.hostname}'")
         self.tn_write("/etc/init.d/system reload")
