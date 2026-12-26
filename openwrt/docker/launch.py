@@ -210,7 +210,9 @@ class OpenWRT_vm(vrnetlab.VM):
                 self.vm_stop_start_rm_tc_rules()
                 return
 
-        (ridx, match, res) = self.tn.expect([b"br-lan"], 1)
+        (ridx, match, res) = self.tn.expect(
+            [b"Please press Enter to activate this console"], 1
+        )
         if match and ridx == 0:  # login
             self.logger.debug("VM started")
             # run main config!
@@ -912,10 +914,10 @@ class OpenWRT_vm(vrnetlab.VM):
         self.wait_write("\r", None)
         self.wait_write("\r", None)
 
-        self.update_hostname()
-
         self.tn_write("ls /.firstboot")
         output = self.tn.read_very_eager().decode("utf-8").strip()
+
+        self.update_hostname()
 
         if "No such file" in output or output == "":
             # File does not exist, create it
